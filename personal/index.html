@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tu Nombre · Página personal</title>
+  <meta name="description" content="Página personal de prueba.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="cabecera">
+    <nav class="nav contenedor">
+      <a class="logo" href="#inicio">Tu Nombre</a>
+      <ul>
+        <li><a href="#sobre-mi">Sobre mí</a></li>
+        <li><a href="#intereses">Intereses</a></li>
+        <li><a href="#contacto">Contacto</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <section id="inicio" class="portada contenedor">
+      <div class="avatar" aria-hidden="true">TN</div>
+      <h1>Hola, soy <span>Tu Nombre</span></h1>
+      <p>Bienvenido a mi página personal de prueba.</p>
+      <a class="boton" href="#contacto">Contactar</a>
+    </section>
+
+    <section id="sobre-mi" class="contenedor bloque">
+      <h2>Sobre mí</h2>
+      <p>Escribe aquí unas líneas sobre ti: a qué te dedicas, dónde vives y qué te gusta hacer.</p>
+    </section>
+
+    <section id="intereses" class="contenedor bloque">
+      <h2>Intereses</h2>
+      <div class="rejilla">
+        <article class="tarjeta"><h3>Tecnología</h3><p>Proyectos y herramientas que me interesan.</p></article>
+        <article class="tarjeta"><h3>Lectura</h3><p>Libros y autores que recomiendo.</p></article>
+        <article class="tarjeta"><h3>Viajes</h3><p>Lugares que he visitado o quiero visitar.</p></article>
+      </div>
+    </section>
+
+    <section id="contacto" class="contenedor bloque">
+      <h2>Contacto</h2>
+      <form id="formulario" class="formulario" novalidate>
+        <label>Nombre <input name="nombre" required></label>
+        <label>Correo electrónico <input name="correo" type="email" required></label>
+        <label>Mensaje <textarea name="mensaje" rows="4" required></textarea></label>
+        <button class="boton" type="submit">Enviar</button>
+        <p id="aviso" class="aviso" role="status"></p>
+      </form>
+    </section>
+  </main>
+
+  <footer class="pie contenedor">
+    <p>© <span id="anio"></span> Tu Nombre · Web de prueba</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

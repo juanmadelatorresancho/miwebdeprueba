@@ -21,3 +21,7 @@ Configuración (una sola vez):
 
 Si la autorización caduca (rclone indica que ocurre tras 90 días sin uso),
 repite los pasos 2–4.
+
+## Página personal de prueba
+
+En la carpeta `personal/`: abre `personal/index.html` en el navegador. Sustituye «Tu Nombre» y los textos de ejemplo por los tuyos. El formulario de contacto es solo de demostración y no envía mensajes.
