@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calculadora de ahorro</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="contenedor">
+    <header>
+      <h1>Calculadora de ahorro</h1>
+      <p class="subtitulo">Calcula cuánto tendrás ahorrado con aportaciones mensuales e interés compuesto.</p>
+    </header>
+
+    <section class="tarjeta">
+      <form id="formulario" novalidate>
+        <label>Capital inicial (€)
+          <input type="number" id="inicial" min="0" step="100" value="1000">
+        </label>
+        <label>Aportación mensual (€)
+          <input type="number" id="mensual" min="0" step="10" value="200">
+        </label>
+        <label>Plazo (años)
+          <input type="number" id="anios" min="1" max="60" step="1" value="10">
+        </label>
+        <label>Rentabilidad anual (%)
+          <input type="number" id="interes" min="0" max="50" step="0.1" value="4">
+        </label>
+        <label>Inflación anual (%)
+          <input type="number" id="inflacion" min="0" max="50" step="0.1" value="2">
+        </label>
+      </form>
+      <p id="error" class="error" role="alert"></p>
+    </section>
+
+    <section class="resultados" aria-live="polite">
+      <div class="dato"><span>Capital final</span><strong id="rFinal">–</strong></div>
+      <div class="dato"><span>Total aportado</span><strong id="rAportado">–</strong></div>
+      <div class="dato"><span>Intereses generados</span><strong id="rIntereses">–</strong></div>
+      <div class="dato"><span>Valor real (descontada inflación)</span><strong id="rReal">–</strong></div>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Evolución anual</h2>
+      <canvas id="grafico" height="260" aria-label="Gráfico de evolución del ahorro"></canvas>
+      <div class="leyenda">
+        <span><i class="c-aportado"></i>Aportado</span>
+        <span><i class="c-intereses"></i>Intereses</span>
+      </div>
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr><th>Año</th><th>Aportado</th><th>Intereses</th><th>Total</th></tr>
+          </thead>
+          <tbody id="tabla"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <p>Cálculo con capitalización mensual y aportaciones a final de cada mes. Resultados orientativos: no incluye impuestos ni comisiones.</p>
+    </footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

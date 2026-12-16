@@ -1,0 +1,84 @@
+:root {
+  --fondo: #f4f6f8;
+  --tarjeta: #ffffff;
+  --texto: #1f2933;
+  --suave: #616e7c;
+  --borde: #d9e2ec;
+  --aportado: #3b82c4;
+  --intereses: #2fa36b;
+  --error: #c0392b;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--fondo);
+  color: var(--texto);
+  line-height: 1.5;
+}
+
+.contenedor { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+
+h1 { margin: 0 0 4px; font-size: 1.8rem; }
+h2 { margin: 0 0 12px; font-size: 1.15rem; }
+.subtitulo { margin: 0 0 20px; color: var(--suave); }
+
+.tarjeta {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px;
+}
+
+label { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; color: var(--suave); }
+
+input {
+  font: inherit;
+  color: var(--texto);
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+}
+input:focus { outline: 2px solid var(--aportado); outline-offset: 1px; }
+
+.error { color: var(--error); margin: 12px 0 0; min-height: 1.2em; }
+
+.resultados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.dato {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.dato span { display: block; font-size: 0.85rem; color: var(--suave); }
+.dato strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+
+canvas { width: 100%; display: block; }
+
+.leyenda { display: flex; gap: 16px; font-size: 0.85rem; color: var(--suave); margin: 8px 0 16px; }
+.leyenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.c-aportado { background: var(--aportado); }
+.c-intereses { background: var(--intereses); }
+
+.tabla-scroll { max-height: 320px; overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px; text-align: right; border-bottom: 1px solid var(--borde); }
+th:first-child, td:first-child { text-align: left; }
+th { position: sticky; top: 0; background: var(--tarjeta); font-size: 0.85rem; color: var(--suave); }
+
+footer { font-size: 0.8rem; color: var(--suave); }
