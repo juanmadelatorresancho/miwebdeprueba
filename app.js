@@ -32,6 +32,35 @@ function leer() {
   return { v };
 }
 
+/** Aclara (f>0) u oscurece (f<0) un color hexadecimal #rrggbb. */
+function tono(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) =>
+    Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f)));
+  return `rgb(${c.join(",")})`;
+}
+
+/** Dibuja una barra como prisma: cara frontal, superior y lateral. */
+function prisma(ctx, x, y, w, h, color, d) {
+  if (h <= 0) return;
+  const dy = d * 0.6;
+  const g = ctx.createLinearGradient(x, 0, x + w, 0);
+  g.addColorStop(0, tono(color, 0.15));
+  g.addColorStop(1, tono(color, -0.05));
+  ctx.fillStyle = g;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = tono(color, -0.3); // lateral
+  ctx.beginPath();
+  ctx.moveTo(x + w, y); ctx.lineTo(x + w + d, y - dy);
+  ctx.lineTo(x + w + d, y + h - dy); ctx.lineTo(x + w, y + h);
+  ctx.fill();
+  ctx.fillStyle = tono(color, 0.35); // superior
+  ctx.beginPath();
+  ctx.moveTo(x, y); ctx.lineTo(x + d, y - dy);
+  ctx.lineTo(x + w + d, y - dy); ctx.lineTo(x + w, y);
+  ctx.fill();
+}
+
 function dibujar(filas) {
   const canvas = $("grafico");
   const dpr = window.devicePixelRatio || 1;
@@ -48,11 +77,12 @@ function dibujar(filas) {
   const colI = css.getPropertyValue("--intereses").trim();
   const colT = css.getPropertyValue("--suave").trim();
 
-  const margenIzq = 64, margenInf = 24, margenSup = 8;
+  const margenIzq = 64, margenInf = 24, margenSup = 16;
   const max = Math.max(...filas.map((f) => f.total), 1);
   const altoUtil = alto - margenInf - margenSup;
   const paso = (ancho - margenIzq) / filas.length;
-  const barra = Math.max(2, paso * 0.7);
+  const barra = Math.max(2, paso * 0.6);
+  const prof = Math.min(12, paso * 0.18); // profundidad del efecto 3D
 
   ctx.font = "11px system-ui, sans-serif";
   ctx.fillStyle = colT;
@@ -72,8 +102,8 @@ function dibujar(filas) {
     const hA = (Math.min(f.aportado, f.total) / max) * altoUtil;
     const hI = (Math.max(f.intereses, 0) / max) * altoUtil;
     const base = margenSup + altoUtil;
-    ctx.fillStyle = colA; ctx.fillRect(x, base - hA, barra, hA);
-    ctx.fillStyle = colI; ctx.fillRect(x, base - hA - hI, barra, hI);
+    prisma(ctx, x, base - hA, barra, hA, colA, prof);
+    prisma(ctx, x, base - hA - hI, barra, hI, colI, prof);
     if (f.anio % cadaN === 0 || f.anio === 1) {
       ctx.fillStyle = colT;
       ctx.fillText(f.anio, x + barra / 2, alto - 6);
@@ -107,4 +137,18 @@ function actualizar() {
 
 campos.forEach((c) => $(c).addEventListener("input", actualizar));
 window.addEventListener("resize", () => ultimas.length && dibujar(ultimas));
+
+// Inclinación 3D de las tarjetas siguiendo el ratón
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  document.querySelectorAll(".tarjeta, .dato").forEach((el) => {
+    const max = el.classList.contains("dato") ? 10 : 3; // grados
+    el.addEventListener("mousemove", (e) => {
+      const r = el.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5;
+      const py = (e.clientY - r.top) / r.height - 0.5;
+      el.style.transform = `rotateX(${-py * max}deg) rotateY(${px * max}deg) translateZ(6px)`;
+    });
+    el.addEventListener("mouseleave", () => { el.style.transform = ""; });
+  });
+}
 actualizar();
