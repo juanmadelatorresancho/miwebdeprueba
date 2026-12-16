@@ -1,0 +1,48 @@
+# Copia los archivos de la web a OneDrive cada vez que se actualiza main.
+# Requiere el secreto RCLONE_CONFIG con la sección [onedrive] de la
+# configuración de rclone (ver README.md).
+name: Copiar a OneDrive
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # permite lanzarlo a mano desde la pestaña Actions
+
+concurrency:
+  group: copiar-a-onedrive
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    env:
+      DESTINO: "onedrive:Documentos/GitHub/MIWEBDEPRUEBA"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Comprobar que existe el secreto
+        env:
+          RCLONE_CONFIG_TEXT: ${{ secrets.RCLONE_CONFIG }}
+        run: |
+          if [ -z "$RCLONE_CONFIG_TEXT" ]; then
+            echo "::error::Falta el secreto RCLONE_CONFIG. Sigue los pasos del README."
+            exit 1
+          fi
+
+      - name: Instalar rclone
+        run: curl -fsSL https://rclone.org/install.sh | sudo bash
+
+      - name: Copiar archivos a OneDrive
+        env:
+          RCLONE_CONFIG_TEXT: ${{ secrets.RCLONE_CONFIG }}
+        run: |
+          mkdir -p ~/.config/rclone
+          printf '%s\n' "$RCLONE_CONFIG_TEXT" > ~/.config/rclone/rclone.conf
+          chmod 600 ~/.config/rclone/rclone.conf
+          # "copy" no borra nada en OneDrive: solo añade o actualiza archivos.
+          rclone copy . "$DESTINO" \
+            --exclude ".git/**" --exclude ".github/**" \
+            --verbose
