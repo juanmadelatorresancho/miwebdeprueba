@@ -1,11 +1,11 @@
-# Copia los archivos de la web a OneDrive cada vez que se actualiza main.
+# Copia los archivos de la web a OneDrive con cada push, en cualquier rama.
 # Requiere el secreto RCLONE_CONFIG con la sección [onedrive] de la
 # configuración de rclone (ver README.md).
 name: Copiar a OneDrive
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   workflow_dispatch: # permite lanzarlo a mano desde la pestaña Actions
 
 concurrency:

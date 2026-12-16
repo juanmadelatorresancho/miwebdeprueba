@@ -6,7 +6,7 @@ Calcula el capital final con aportaciones mensuales e interés compuesto (capita
 
 ## Copia automática a OneDrive
 
-Cada vez que se actualiza `main`, GitHub Actions copia los archivos a
+Con cada push, en cualquier rama, GitHub Actions copia los archivos a
 `Documentos/GitHub/MIWEBDEPRUEBA` en OneDrive (`.github/workflows/copiar-a-onedrive.yml`).
 No borra nada en OneDrive: solo añade o actualiza.
 
