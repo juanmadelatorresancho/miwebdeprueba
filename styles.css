@@ -1,31 +1,52 @@
 :root {
   color-scheme: light;
-  --fondo: #f3f5f9;
+  --fondo: #f8f2f3;
   --panel: #ffffff;
   --texto: #191919;
-  --suave: #666666;
-  --rejilla: #e8eaee;
-  --borde: #e1e5ec;
-  --aportado: #257de0;   /* serie 1: azul */
-  --intereses: #f47230;  /* serie 2: naranja */
-  --real: #00b894;       /* serie 3: aguamarina */
-  --acento: #257de0;
+  --suave: #5e4a50;
+  --rejilla: rgba(123, 30, 58, 0.12);
+  --borde: rgba(123, 30, 58, 0.12);
+  --aportado: #7b1e3a;   /* serie 1: burdeos */
+  --intereses: #d4788f;  /* serie 2: rosa vino */
+  --real: #c99a2e;       /* serie 3: dorado */
+  --acento: #7b1e3a;
   --error: #c0392b;
+  /* Cristal */
+  --vidrio: rgba(255, 255, 255, 0.42);
+  --vidrio-fuerte: rgba(255, 255, 255, 0.72);
+  --vidrio-borde: rgba(255, 255, 255, 0.65);
+  --vidrio-brillo: rgba(255, 255, 255, 0.85);
+  --sombra: 0 10px 40px rgba(90, 15, 40, 0.14), 0 1px 2px rgba(90, 15, 40, 0.08);
+  --mancha-1: #c23b63;
+  --mancha-2: #7b1e3a;
+  --mancha-3: #e9a7b8;
+  --mancha-4: #e3c27a;
+  --fondo-base: #f6e9ec;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --fondo: #111214;
-    --panel: #191919;
+    --fondo: #140b0e;
+    --panel: #1f1216;
     --texto: #efefef;
-    --suave: #9c9c9c;
-    --rejilla: #2c2d30;
-    --borde: #2c2d30;
-    --aportado: #338ced;
-    --intereses: #e76624;
-    --real: #00a888;
-    --acento: #338ced;
+    --suave: #b9a5ab;
+    --rejilla: rgba(255, 255, 255, 0.09);
+    --borde: rgba(255, 255, 255, 0.1);
+    --aportado: #b23a5b;
+    --intereses: #e7a1b3;
+    --real: #dcb44f;
+    --acento: #c2496b;
     --error: #ef6b5e;
+    --vidrio: rgba(40, 16, 24, 0.45);
+    --vidrio-fuerte: rgba(40, 16, 24, 0.82);
+    --vidrio-borde: rgba(255, 255, 255, 0.12);
+    --vidrio-brillo: rgba(255, 255, 255, 0.18);
+    --sombra: 0 10px 40px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.3);
+    --mancha-1: #8e2445;
+    --mancha-2: #4a0f22;
+    --mancha-3: #6d2a3d;
+    --mancha-4: #6b5222;
+    --fondo-base: #12080b;
   }
 }
 
@@ -34,9 +55,30 @@
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: var(--fondo);
   color: var(--texto);
   line-height: 1.5;
+  min-height: 100vh;
+  background-color: var(--fondo-base);
+}
+/* Fondo de manchas de color fijo (en una capa propia para que funcione también en iOS) */
+body::before {
+  content: "";
+  position: fixed; inset: 0; z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(40vmax 40vmax at 8% 6%, var(--mancha-1) 0%, transparent 60%),
+    radial-gradient(45vmax 45vmax at 95% 20%, var(--mancha-3) 0%, transparent 60%),
+    radial-gradient(50vmax 50vmax at 75% 95%, var(--mancha-2) 0%, transparent 62%),
+    radial-gradient(35vmax 35vmax at 10% 80%, var(--mancha-4) 0%, transparent 60%);
+}
+
+/* Superficie de cristal esmerilado, al estilo iOS */
+.panel, .kpi, .tooltip, .logo {
+  background: var(--vidrio);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid var(--vidrio-borde);
+  box-shadow: var(--sombra), inset 0 1px 0 var(--vidrio-brillo);
 }
 
 .contenedor { max-width: 1040px; margin: 0 auto; padding: 28px 16px 48px; }
@@ -46,18 +88,18 @@ body {
   width: 56px; height: 56px; flex: none;
   display: grid; place-items: center;
   border-radius: 16px;
-  background: var(--aportado); color: #fff;
+  background: linear-gradient(145deg, rgba(194, 59, 99, 0.85), rgba(123, 30, 58, 0.85));
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
   font-size: 1.8rem; font-weight: 800;
 }
-h1 { margin: 0; font-size: 1.9rem; letter-spacing: -0.02em; }
+h1 { margin: 0; color: var(--texto); font-size: 1.9rem; letter-spacing: -0.02em; }
 h2 { margin: 0; font-size: 1.1rem; }
 .subtitulo { margin: 0; color: var(--suave); }
 .nota { margin: 2px 0 12px; font-size: 0.85rem; color: var(--suave); }
 
 .panel {
-  background: var(--panel);
-  border: 1px solid var(--borde);
-  border-radius: 16px;
+  border-radius: 22px;
   padding: 20px;
   margin-bottom: 20px;
 }
@@ -75,10 +117,11 @@ form {
 input[type="number"] {
   width: 96px;
   font: inherit; font-weight: 600; color: var(--texto);
-  background: var(--fondo);
+  background: var(--vidrio-fuerte);
   padding: 6px 8px;
-  border: 1px solid var(--borde);
-  border-radius: 8px;
+  border: 1px solid var(--vidrio-borde);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -88,18 +131,21 @@ input[type="range"] {
   flex: 1; min-width: 0;
   -webkit-appearance: none; appearance: none;
   height: 6px; border-radius: 3px;
-  background: linear-gradient(to right, var(--acento) var(--p, 0%), var(--rejilla) var(--p, 0%));
+  background: linear-gradient(to right, var(--acento) var(--p, 0%), var(--vidrio-fuerte) var(--p, 0%));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
 }
+/* Mando blanco y brillante, como los deslizadores de iOS */
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none; appearance: none;
-  width: 18px; height: 18px; border-radius: 50%;
-  background: var(--acento); border: 3px solid var(--panel);
-  box-shadow: 0 0 0 1px var(--acento);
+  width: 24px; height: 24px; border-radius: 50%;
+  background: #fff; border: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
   cursor: pointer;
 }
 input[type="range"]::-moz-range-thumb {
-  width: 14px; height: 14px; border-radius: 50%;
-  background: var(--acento); border: 3px solid var(--panel);
+  width: 24px; height: 24px; border-radius: 50%;
+  background: #fff; border: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
   cursor: pointer;
 }
 
@@ -113,20 +159,22 @@ input[type="range"]::-moz-range-thumb {
   margin-bottom: 20px;
 }
 .kpi {
-  background: var(--panel);
-  border: 1px solid var(--borde);
-  border-radius: 16px;
+  border-radius: 22px;
   padding: 16px 18px;
 }
 .kpi .etq { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--suave); }
 .kpi strong { display: block; font-size: 1.6rem; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .kpi small { font-size: 0.8rem; color: var(--suave); }
-.kpi-final { background: var(--aportado); border-color: transparent; color: #fff; }
+.kpi.kpi-final {
+  background: linear-gradient(145deg, rgba(178, 58, 91, 0.78), rgba(90, 18, 40, 0.82));
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #fff;
+}
 .kpi-final .etq, .kpi-final small { color: rgba(255, 255, 255, 0.85); }
 .kpi-final strong { font-size: 2rem; }
 
 /* ---------- Leyendas ---------- */
-.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 4px; flex: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4); }
 .s-aportado { background: var(--aportado); }
 .s-intereses { background: var(--intereses); }
 .s-real { background: var(--real); }
@@ -140,15 +188,13 @@ input[type="range"]::-moz-range-thumb {
 .rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 20px; }
 .lienzo { position: relative; }
 canvas { width: 100%; height: 280px; display: block; }
-.dona canvas { height: 240px; }
+.dona canvas { height: 260px; }
 
 .tooltip {
   position: absolute; top: 0; left: 0;
   pointer-events: none;
-  background: var(--panel);
-  border: 1px solid var(--borde);
-  border-radius: 10px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  background: var(--vidrio-fuerte);
+  border-radius: 12px;
   padding: 8px 10px;
   font-size: 0.8rem;
   white-space: nowrap;
@@ -167,6 +213,11 @@ summary { cursor: pointer; font-weight: 600; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
 th, td { padding: 8px; text-align: right; border-bottom: 1px solid var(--borde); }
 th:first-child, td:first-child { text-align: left; }
-th { position: sticky; top: 0; background: var(--panel); font-size: 0.8rem; color: var(--suave); }
+th { position: sticky; top: 0; background: var(--vidrio-fuerte); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); font-size: 0.8rem; color: var(--suave); }
 
 footer { font-size: 0.8rem; color: var(--suave); }
+
+/* Sin soporte de desenfoque: cristal más opaco para que se lea bien */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .panel, .kpi, .tooltip { background: var(--vidrio-fuerte); }
+}

@@ -72,22 +72,49 @@ function escala(max, marcas = 4) {
   return { tope: paso * Math.ceil(max / paso), paso };
 }
 
-function ejeY(ctx, c, area, tope, paso) {
+/** Perspectiva de los gráficos 3D: desplazamiento hacia el fondo. */
+const fondo3D = (d) => ({ dx: d, dy: -d * 0.6 });
+
+/** Rejilla en la pared del fondo, suelo en perspectiva y etiquetas del eje Y. */
+function ejeY(ctx, c, area, tope, paso, P) {
+  const base = area.y + area.h;
+  // Suelo
+  ctx.beginPath();
+  ctx.moveTo(area.x, base); ctx.lineTo(area.x + area.w, base);
+  ctx.lineTo(area.x + area.w + P.dx, base + P.dy); ctx.lineTo(area.x + P.dx, base + P.dy);
+  ctx.closePath();
+  ctx.fillStyle = c.rejilla; ctx.fill();
+
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
+  ctx.lineWidth = 1;
   for (let v = 0; v <= tope + 1e-9; v += paso) {
     const y = area.y + area.h - (v / tope) * area.h;
     ctx.strokeStyle = c.rejilla;
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(area.x, Math.round(y) + 0.5); ctx.lineTo(area.x + area.w, Math.round(y) + 0.5); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(area.x, y);
+    ctx.lineTo(area.x + P.dx, y + P.dy);
+    ctx.lineTo(area.x + area.w + P.dx, y + P.dy);
+    ctx.stroke();
     ctx.fillStyle = c.suave;
     ctx.fillText(tope >= 10000 ? eurCorto.format(v) : eur.format(v), area.x - 8, y);
   }
 }
 
-function conAlfa(hex, a) {
+function rgb(hex) {
   const n = parseInt(hex.slice(1), 16);
-  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+  return [n >> 16, (n >> 8) & 255, n & 255];
+}
+
+function conAlfa(hex, a) {
+  const [r, g, b] = rgb(hex);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+/** Aclara (f > 0) u oscurece (f < 0) un color, entre -1 y 1. */
+function tono(hex, f, a = 1) {
+  const [r, g, b] = rgb(hex).map((v) => Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f));
+  return `rgba(${r},${g},${b},${a})`;
 }
 
 function mostrarTip(tip, html, x, y, contenedor) {
@@ -102,7 +129,7 @@ function mostrarTip(tip, html, x, y, contenedor) {
 const filaTip = (color, nombre, valor, linea) =>
   `<div><i class="${linea ? "sw-linea" : "sw"}" style="${linea ? `border-color:${color}` : `background:${color}`}"></i>${nombre}<b>${eur.format(valor)}</b></div>`;
 
-/* ---------- Gráfico 1: área apilada de la evolución ---------- */
+/* ---------- Gráfico 1: área apilada en 3D ---------- */
 
 let estadoEvol = null;
 
@@ -110,13 +137,16 @@ function dibujarEvolucion(filas, hover = null) {
   const canvas = $("gEvolucion");
   const { ctx, ancho, alto } = preparar(canvas);
   const c = colores();
-  const area = { x: 72, y: 12, w: ancho - 72 - 16, h: alto - 12 - 28 };
+  const P = fondo3D(18);
+  const area = { x: 72, y: 12 - P.dy, w: ancho - 72 - 16 - P.dx, h: alto - (12 - P.dy) - 28 };
   const { tope, paso } = escala(Math.max(...filas.map((f) => f.total)));
-  ejeY(ctx, c, area, tope, paso);
+  ejeY(ctx, c, area, tope, paso, P);
 
   const n = filas.length - 1;
   const X = (i) => area.x + (i / n) * area.w;
   const Y = (v) => area.y + area.h - (v / tope) * area.h;
+  const base = area.y + area.h;
+  const ap = (f) => Math.min(f.aportado, f.total);
 
   // Eje X: años
   ctx.fillStyle = c.suave; ctx.textAlign = "center"; ctx.textBaseline = "top";
@@ -127,87 +157,148 @@ function dibujarEvolucion(filas, hover = null) {
     if (i % cadaN !== 0 && !(ultima && n % cadaN >= cadaN * 0.7)) return;
     if (i % cadaN === 0 && !ultima && n - i < cadaN * 0.7 && n % cadaN >= cadaN * 0.7) return;
     ctx.textAlign = ultima ? "right" : i === 0 ? "left" : "center";
-    ctx.fillText(f.anio === 0 ? "Hoy" : corto ? f.anio : `Año ${f.anio}`, X(i), area.y + area.h + 8);
+    ctx.fillText(f.anio === 0 ? "Hoy" : corto ? f.anio : `Año ${f.anio}`, X(i), base + 8);
   });
 
-  // Bandas apiladas: aportado (abajo) e intereses (encima)
-  const banda = (inf, sup, color) => {
+  const poligono = (pts) => {
     ctx.beginPath();
-    filas.forEach((f, i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, X(i), Y(sup(f))));
-    for (let i = n; i >= 0; i--) ctx.lineTo(X(i), Y(inf(filas[i])));
+    pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
     ctx.closePath();
-    ctx.fillStyle = conAlfa(color, 0.22);
-    ctx.fill();
+  };
+
+  // Superficie superior: la línea del total desplazada hacia el fondo
+  const arriba = filas.map((f, i) => [X(i), Y(f.total)]);
+  poligono([...arriba, ...arriba.slice().reverse().map(([x, y]) => [x + P.dx, y + P.dy])]);
+  ctx.fillStyle = tono(c.i, 0.45, 0.9); ctx.fill();
+
+  // Pared lateral derecha (al final del plazo)
+  const fin = filas[n], xf = X(n);
+  const lateral = (yInf, ySup, color) => {
+    poligono([[xf, yInf], [xf, ySup], [xf + P.dx, ySup + P.dy], [xf + P.dx, yInf + P.dy]]);
+    ctx.fillStyle = color; ctx.fill();
+  };
+  lateral(base, Y(ap(fin)), tono(c.a, -0.35, 0.9));
+  lateral(Y(ap(fin)), Y(fin.total), tono(c.i, -0.3, 0.9));
+
+  // Caras frontales con degradado
+  const cara = (inf, sup, color) => {
+    poligono([...filas.map((f, i) => [X(i), Y(sup(f))]), ...filas.map((f, i) => [X(i), Y(inf(f))]).reverse()]);
+    const g = ctx.createLinearGradient(0, area.y, 0, base);
+    g.addColorStop(0, tono(color, 0.1, 0.92));
+    g.addColorStop(1, tono(color, -0.15, 0.7));
+    ctx.fillStyle = g; ctx.fill();
     ctx.beginPath();
     filas.forEach((f, i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, X(i), Y(sup(f))));
-    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.stroke();
+    ctx.strokeStyle = tono(color, 0.35); ctx.lineWidth = 1.5; ctx.lineJoin = "round"; ctx.stroke();
   };
-  banda(() => 0, (f) => Math.min(f.aportado, f.total), c.a);
-  banda((f) => Math.min(f.aportado, f.total), (f) => f.total, c.i);
+  cara(() => 0, ap, c.a);
+  cara(ap, (f) => f.total, c.i);
 
-  // Línea del valor real
+  // Línea del valor real, en relieve con sombra
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.3)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
   ctx.beginPath();
   filas.forEach((f, i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, X(i), Y(f.real)));
-  ctx.strokeStyle = c.r; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = c.r; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.stroke();
+  ctx.restore();
+  ctx.beginPath();
+  filas.forEach((f, i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, X(i), Y(f.real) - 0.8));
+  ctx.strokeStyle = tono(c.r, 0.55, 0.9); ctx.lineWidth = 1; ctx.stroke();
 
   // Etiqueta del valor final
-  const fin = filas[n];
   ctx.fillStyle = c.texto; ctx.font = "600 12px system-ui, sans-serif";
   ctx.textAlign = "right"; ctx.textBaseline = "bottom";
-  ctx.fillText(eur.format(fin.total), X(n) - 4, Y(fin.total) - 6);
+  ctx.fillText(eur.format(fin.total), xf + P.dx, Y(fin.total) + P.dy - 6);
 
   const punto = (x, y, color) => {
-    ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2);
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.3)"; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
+    ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI * 2);
     ctx.fillStyle = color; ctx.fill();
-    ctx.lineWidth = 2; ctx.strokeStyle = c.panel; ctx.stroke();
+    ctx.restore();
+    ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke();
   };
 
   if (hover !== null) {
     const f = filas[hover], x = X(hover);
     ctx.strokeStyle = c.suave; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, area.y); ctx.lineTo(Math.round(x) + 0.5, area.y + area.h); ctx.stroke();
-    punto(x, Y(Math.min(f.aportado, f.total)), c.a);
+    ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, area.y); ctx.lineTo(Math.round(x) + 0.5, base); ctx.stroke();
+    punto(x, Y(ap(f)), c.a);
     punto(x, Y(f.total), c.i);
     punto(x, Y(f.real), c.r);
   }
   estadoEvol = { filas, X, area, c };
 }
 
-/* ---------- Gráfico 2: anillo de composición ---------- */
+/* ---------- Gráfico 2: anillo en 3D ---------- */
 
 function dibujarDona(fin) {
   const canvas = $("gDona");
   const { ctx, ancho, alto } = preparar(canvas);
   const c = colores();
-  const cx = ancho / 2, cy = alto / 2, R = Math.min(ancho, alto) / 2 - 8, grosor = R * 0.32;
+  const k = 0.55;   // inclinación: achatamiento vertical
+  const H = 20;     // grosor del anillo (altura)
+  const R = Math.min(ancho / 2 - 10, (alto - H - 24) / (2 * k));
+  const cx = ancho / 2, cy = (alto - H) / 2;
+  const grosor = R * 0.38;
   const partes = [
     { v: Math.min(fin.aportado, fin.total), color: c.a },
     { v: Math.max(fin.intereses, 0), color: c.i },
   ];
   const total = partes.reduce((s, p) => s + p.v, 0) || 1;
+  const tramos = [];
   let ang = -Math.PI / 2;
-  ctx.lineWidth = grosor;
   partes.forEach((p) => {
     const barrido = (p.v / total) * Math.PI * 2;
-    if (barrido <= 0) return;
-    ctx.beginPath();
-    ctx.arc(cx, cy, R - grosor / 2, ang, ang + barrido);
-    ctx.strokeStyle = p.color; ctx.stroke();
+    if (barrido > 0) tramos.push({ ...p, a0: ang, a1: ang + barrido });
     ang += barrido;
   });
-  // Separaciones de 2 px en el color del panel entre segmentos
-  if (partes.every((p) => p.v > 0)) {
-    ctx.strokeStyle = c.panel; ctx.lineWidth = 2;
-    [-Math.PI / 2, -Math.PI / 2 + (partes[0].v / total) * Math.PI * 2].forEach((a) => {
+
+  const anillo = (dy, estilo, extra) => {
+    ctx.save();
+    ctx.translate(cx, cy + dy);
+    ctx.scale(1, k);
+    ctx.lineWidth = grosor;
+    tramos.forEach((t) => {
       ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * (R - grosor - 1), cy + Math.sin(a) * (R - grosor - 1));
-      ctx.lineTo(cx + Math.cos(a) * (R + 1), cy + Math.sin(a) * (R + 1));
+      ctx.arc(0, 0, R - grosor / 2, t.a0, t.a1);
+      ctx.strokeStyle = estilo(t, ctx);
       ctx.stroke();
     });
-  }
+    if (extra) extra();
+    ctx.restore();
+  };
+
+  // Sombra en el suelo
+  ctx.save();
+  ctx.shadowColor = "rgba(40,0,15,0.35)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8;
+  anillo(H, (t) => tono(t.color, -0.5));
+  ctx.restore();
+  // Canto: capas superpuestas de abajo arriba
+  for (let dy = H; dy >= 1; dy--) anillo(dy, (t) => tono(t.color, -0.25 - 0.2 * (dy / H)));
+  // Cara superior con brillo
+  anillo(0, (t) => t.color);
+  anillo(0, (t, cx2) => {
+    const g = cx2.createLinearGradient(0, -R, 0, R);
+    g.addColorStop(0, "rgba(255,255,255,0.35)");
+    g.addColorStop(0.5, "rgba(255,255,255,0.05)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    return g;
+  }, () => {
+    // Separaciones entre segmentos
+    if (tramos.length < 2) return;
+    ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 2;
+    tramos.forEach((t) => {
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(t.a0) * (R - grosor), Math.sin(t.a0) * (R - grosor));
+      ctx.lineTo(Math.cos(t.a0) * R, Math.sin(t.a0) * R);
+      ctx.stroke();
+    });
+  });
+
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillStyle = c.texto; ctx.font = "700 20px system-ui, sans-serif";
-  ctx.fillText(eur.format(fin.total), cx, cy - 8);
+  ctx.fillText(eur.format(fin.total), cx, cy - 6);
   ctx.fillStyle = c.suave; ctx.font = "12px system-ui, sans-serif";
   ctx.fillText("capital final", cx, cy + 14);
 
@@ -215,7 +306,7 @@ function dibujarDona(fin) {
   $("pIntereses").textContent = pct.format(partes[1].v / total);
 }
 
-/* ---------- Gráfico 3: columnas de intereses por año ---------- */
+/* ---------- Gráfico 3: columnas en 3D ---------- */
 
 let estadoAnual = null;
 
@@ -224,23 +315,42 @@ function dibujarAnual(filas, hover = null) {
   const canvas = $("gAnual");
   const { ctx, ancho, alto } = preparar(canvas);
   const c = colores();
-  const area = { x: 64, y: 22, w: ancho - 64 - 8, h: alto - 22 - 28 };
+  const hueco0 = (ancho - 64 - 8) / datos.length;
+  const P = fondo3D(Math.max(3, Math.min(12, (hueco0 - 2) * 0.45)));
+  const area = { x: 64, y: 22 - P.dy, w: ancho - 64 - 8 - P.dx, h: alto - (22 - P.dy) - 28 };
   const { tope, paso } = escala(Math.max(...datos.map((f) => f.ganadoAnio), 1));
-  ejeY(ctx, c, area, tope, paso);
+  ejeY(ctx, c, area, tope, paso, P);
 
   const hueco = area.w / datos.length;
-  const ancho1 = Math.max(2, Math.min(36, hueco - 2));
-  const radio = Math.min(4, ancho1 / 2);
+  const ancho1 = Math.max(2, Math.min(36, hueco - 2 - P.dx * 0.3));
   const base = area.y + area.h;
   const cadaN = Math.max(1, Math.ceil(datos.length / Math.max(2, Math.floor(area.w / 36))));
+
+  const poligono = (pts, color) => {
+    ctx.beginPath();
+    pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+    ctx.fillStyle = color; ctx.fill();
+  };
 
   datos.forEach((f, i) => {
     const x = area.x + i * hueco + (hueco - ancho1) / 2;
     const h = (Math.max(f.ganadoAnio, 0) / tope) * area.h;
-    ctx.fillStyle = hover === null || hover === i ? c.i : conAlfa(c.i, 0.4);
-    ctx.beginPath();
-    ctx.roundRect ? ctx.roundRect(x, base - h, ancho1, h, [radio, radio, 0, 0]) : ctx.rect(x, base - h, ancho1, h);
-    ctx.fill();
+    const y = base - h;
+    ctx.globalAlpha = hover === null || hover === i ? 1 : 0.4;
+    if (h > 0) {
+      // Lateral derecho (sombra)
+      poligono([[x + ancho1, y], [x + ancho1 + P.dx, y + P.dy], [x + ancho1 + P.dx, base + P.dy], [x + ancho1, base]], tono(c.i, -0.35));
+      // Tapa superior (luz)
+      poligono([[x, y], [x + P.dx, y + P.dy], [x + ancho1 + P.dx, y + P.dy], [x + ancho1, y]], tono(c.i, 0.45));
+      // Cara frontal con degradado
+      const g = ctx.createLinearGradient(x, 0, x + ancho1, 0);
+      g.addColorStop(0, tono(c.i, 0.12));
+      g.addColorStop(1, tono(c.i, -0.08));
+      ctx.fillStyle = g;
+      ctx.fillRect(x, y, ancho1, h);
+    }
+    ctx.globalAlpha = 1;
     if (f.anio % cadaN === 0 || cadaN === 1) {
       ctx.fillStyle = c.suave; ctx.textAlign = "center"; ctx.textBaseline = "top";
       ctx.fillText(f.anio, x + ancho1 / 2, base + 8);
@@ -252,7 +362,7 @@ function dibujarAnual(filas, hover = null) {
   const xu = area.x + (datos.length - 1) * hueco + hueco / 2;
   ctx.fillStyle = c.texto; ctx.font = "600 12px system-ui, sans-serif";
   ctx.textAlign = xu > area.x + area.w - 40 ? "right" : "center"; ctx.textBaseline = "bottom";
-  ctx.fillText(eur.format(ult.ganadoAnio), ctx.textAlign === "right" ? area.x + area.w : xu, base - (Math.max(ult.ganadoAnio, 0) / tope) * area.h - 4);
+  ctx.fillText(eur.format(ult.ganadoAnio), ctx.textAlign === "right" ? area.x + area.w + P.dx : xu, base - (Math.max(ult.ganadoAnio, 0) / tope) * area.h + P.dy - 4);
 
   estadoAnual = { datos, area, hueco };
 }
